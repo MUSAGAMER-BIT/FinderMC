@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinderMC — Universal Minecraft Player Finder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0d12;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --border: rgba(255,255,255,0.09);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #ef4444;
+    --accent-2: #4ade80;
+    --accent-3: #1e3a8a;
+    --accent-4: #14532d;
+    --glow: rgba(239,68,68,0.22);
+    --btn-bg: linear-gradient(90deg, #ef4444, #14532d, #1e3a8a, #4ade80);
+    --btn-text: #ffffff;
+    --radius: 14px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Theme palettes */
+  html[data-theme="auto"] {
+    --bg: #0b0d12;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --accent: #ef4444;
+    --glow: rgba(239,68,68,0.20);
+    --btn-bg: linear-gradient(90deg, #ef4444, #14532d, #1e3a8a, #4ade80);
+    --btn-text: #ffffff;
+  }
+  html[data-theme="java"] {
+    --bg: #120708;
+    --surface: #1d0c0d;
+    --surface-2: #2a1113;
+    --border: rgba(239,68,68,0.28);
+    --accent: #ef4444;
+    --glow: rgba(239,68,68,0.34);
+    --btn-bg: linear-gradient(135deg, #ef4444, #991b1b);
+    --btn-text: #ffffff;
+  }
+  html[data-theme="bedrock"] {
+    --bg: #06100a;
+    --surface: #0b1b11;
+    --surface-2: #11291a;
+    --border: rgba(22,101,52,0.55);
+    --accent: #16a34a;
+    --glow: rgba(20,83,45,0.45);
+    --btn-bg: linear-gradient(135deg, #166534, #14532d);
+    --btn-text: #ffffff;
+  }
+  html[data-theme="xbox"] {
+    --bg: #07130b;
+    --surface: #0e2014;
+    --surface-2: #16301f;
+    --border: rgba(74,222,128,0.35);
+    --accent: #4ade80;
+    --glow: rgba(74,222,128,0.28);
+    --btn-bg: linear-gradient(135deg, #4ade80, #22c55e);
+    --btn-text: #052e16;
+  }
+  html[data-theme="cracked"] {
+    --bg: #060b16;
+    --surface: #0d1629;
+    --surface-2: #132240;
+    --border: rgba(59,130,246,0.35);
+    --accent: #3b82f6;
+    --glow: rgba(30,58,138,0.45);
+    --btn-bg: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    --btn-text: #ffffff;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 18px 14px 48px;
+    transition: background 320ms var(--ease), color 250ms ease;
+    background-image: radial-gradient(circle at 50% -10%, var(--glow), transparent 55%);
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; position: relative; }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand svg {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+  .brand span.mc { color: var(--accent); transition: color 300ms ease; }
+  html[data-theme="auto"] .brand span.mc {
+    background: linear-gradient(90deg, #ef4444, #4ade80, #3b82f6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+
+  /* Launcher Switcher with Left/Right Arrows + Sliding Pill */
+  .mode-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .arrow-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 200ms ease, border-color 250ms ease, transform 120ms ease;
+  }
+  .arrow-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+  .arrow-btn:active { transform: scale(0.94); }
+
+  .mode-track {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    overflow: hidden;
+    touch-action: pan-y;
+    transition: background 300ms ease, border-color 300ms ease;
+  }
+  .mode-slider {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 5);
+    border-radius: 9px;
+    background: var(--btn-bg);
+    box-shadow: 0 2px 12px var(--glow);
+    transition: transform 340ms var(--ease), background 300ms ease, box-shadow 300ms ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .mode-btn {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 9px 4px;
+    cursor: pointer;
+    border-radius: 9px;
+    white-space: nowrap;
+    transition: color 250ms ease;
+  }
+  .mode-btn.active { color: var(--btn-text); }
+
+  /* Main Panel */
+  .panel {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow: hidden;
+    transition: background 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .panel-wipe {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--btn-bg);
+    z-index: 0;
+  }
+  .panel-wipe.run-right { animation: wipeRight 360ms var(--ease); }
+  .panel-wipe.run-left  { animation: wipeLeft 360ms var(--ease); }
+  @keyframes wipeRight {
+    0% { opacity: 0.16; transform: translateX(-100%); }
+    100% { opacity: 0; transform: translateX(100%); }
+  }
+  @keyframes wipeLeft {
+    0% { opacity: 0.16; transform: translateX(100%); }
+    100% { opacity: 0; transform: translateX(-100%); }
+  }
+
+  .panel-inner { position: relative; z-index: 1; }
+  .slide-right { animation: slideInRight 280ms var(--ease); }
+  .slide-left  { animation: slideInLeft 280ms var(--ease); }
+  @keyframes slideInRight {
+    from { opacity: 0.35; transform: translateX(22px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0.35; transform: translateX(-22px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Search Bar */
+  .search-row { display: flex; gap: 8px; }
+  .input-wrap { position: relative; flex: 1; }
+  .search-input {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.96rem;
+    padding: 12px 36px 12px 13px;
+    outline: none;
+    transition: border-color 220ms ease, background 280ms ease;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .clear-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: var(--muted);
+    cursor: pointer;
+    display: none;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .clear-btn.show { display: inline-flex; align-items: center; justify-content: center; }
+
+  .search-btn {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 10px;
+    padding: 0 20px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    cursor: pointer;
+    transition: transform 120ms ease, opacity 200ms ease;
+  }
+  .search-btn:active { transform: scale(0.96); }
+  .search-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* Quick picks & cracked case toggle */
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: color 200ms, border-color 200ms;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+
+  .case-toggle {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .case-toggle.show { display: inline-flex; }
+  .case-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+  .case-btn.active {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-color: transparent;
+  }
+
+  .status {
+    margin-top: 12px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    min-height: 18px;
+  }
+  .status.error { color: #fca5a5; }
+
+  /* Result Card */
+  .card {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: none;
+    transition: background 300ms ease, border-color 300ms ease;
+  }
+  .card.show { display: block; animation: slideInRight 280ms var(--ease); }
+
+  .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .render-col {
+    width: 150px;
+    flex-shrink: 0;
+    text-align: center;
+    margin: 0 auto;
+  }
+  .skin-box {
+    width: 140px;
+    height: 150px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .skin-box img {
+    max-width: 100%;
+    max-height: 100%;
+    image-rendering: pixelated;
+  }
+  .render-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .rtab {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 2px;
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+  .rtab.active {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-color: transparent;
+  }
+
+  .info-col { flex: 1; min-width: 220px; }
+  .name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .player-name { font-size: 1.4rem; font-weight: 800; }
+  .badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+  }
+  .fav-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .fav-btn.active { color: #facc15; border-color: rgba(250,204,21,0.5); }
+
+  .kv-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .kv-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kv-val { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; word-break: break-all; }
+  .copy-btn {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: var(--accent); color: #fff; }
+
+  .links-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .link-btn {
+    text-decoration: none;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .link-btn:hover { border-color: var(--accent); }
+
+  /* History & Favorites */
+  .history-panel {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .htabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .htab {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .htab.active { background: var(--btn-bg); color: var(--btn-text); border-color: transparent; }
+  .hlist { display: flex; flex-wrap: wrap; gap: 7px; }
+  .hitem {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .hitem:hover { border-color: var(--accent); }
+  .empty { color: var(--muted); font-size: 0.8rem; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #111827;
+    color: #fff;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 0.84rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 220ms var(--ease);
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 520px) {
+    .mode-btn { font-size: 0.68rem; padding: 8px 2px; }
+    .search-row { flex-direction: column; }
+    .search-btn { padding: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M16 3L28 9.5V22.5L16 29L4 22.5V9.5L16 3Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" style="color:var(--accent)"/>
+        <path d="M4 9.5L16 16L28 9.5M16 16V29" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" style="color:var(--accent)"/>
+      </svg>
+      <span>Finder<span class="mc">MC</span></span>
+    </div>
+    <p class="subtitle">Universal Minecraft Player Finder — Java, Bedrock, Xbox &amp; Cracked</p>
+  </header>
+
+  <div class="mode-bar-wrap">
+    <button class="arrow-btn" id="prevModeBtn" aria-label="Previous launcher">‹</button>
+    <div class="mode-track" id="modeTrack">
+      <div class="mode-slider" id="modeSlider"></div>
+      <button class="mode-btn active" data-mode="auto">Auto</button>
+      <button class="mode-btn" data-mode="java">Java</button>
+      <button class="mode-btn" data-mode="bedrock">Bedrock</button>
+      <button class="mode-btn" data-mode="xbox">Xbox</button>
+      <button class="mode-btn" data-mode="cracked">Cracked</button>
+    </div>
+    <button class="arrow-btn" id="nextModeBtn" aria-label="Next launcher">›</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-wipe" id="panelWipe"></div>
+    <div class="panel-inner" id="panelInner">
+      <div class="search-row">
+        <div class="input-wrap">
+          <input class="search-input" id="searchInput" type="text" placeholder="Enter username, gamertag, or UUID..." autocomplete="off" />
+          <button class="clear-btn" id="clearBtn" aria-label="Clear">×</button>
+        </div>
+        <button class="search-btn" id="searchBtn">Search</button>
+      </div>
+
+      <div class="meta-row">
+        <div class="chips" id="quickChips">
+          <button class="chip" data-name="Notch">Notch</button>
+          <button class="chip" data-name="Technoblade">Technoblade</button>
+          <button class="chip" data-name="Dream">Dream</button>
+          <button class="chip" data-name="Grian">Grian</button>
+          <button class="chip" data-name="MumboJumbo">MumboJumbo</button>
+          <button class="chip" data-name="CaptainSparklez">CaptainSparklez</button>
+        </div>
+        <div class="case-toggle" id="caseToggle">
+          <span>Case:</span>
+          <button class="case-btn active" data-case="exact">Exact</button>
+          <button class="case-btn" data-case="lower">lowercase</button>
+        </div>
+      </div>
+
+      <div class="status" id="status">Ready. Pick a launcher or swipe left/right.</div>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard"></div>
+
+  <div class="history-panel">
+    <div class="htabs">
+      <button class="htab active" data-htab="recent">Recent</button>
+      <button class="htab" data-htab="favorites">Favorites</button>
+    </div>
+    <div class="hlist" id="historyList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const MODES = ['auto', 'java', 'bedrock', 'xbox', 'cracked'];
+  const THEME_KEY = 'findermc_theme_mode_v1';
+  const RECENT_KEY = 'findermc_recent_v1';
+  const FAV_KEY = 'findermc_fav_v1';
+
+  let currentMode = localStorage.getItem(THEME_KEY) || 'auto';
+  if (!MODES.includes(currentMode)) currentMode = 'auto';
+  let caseMode = 'exact';
+  let currentTab = 'recent';
+  let currentPlayer = null;
+  let currentRender = 'body';
+
+  const modeSlider = document.getElementById('modeSlider');
+  const modeTrack = document.getElementById('modeTrack');
+  const modeBtns = [...document.querySelectorAll('.mode-btn')];
+  const panelWipe = document.getElementById('panelWipe');
+  const panelInner = document.getElementById('panelInner');
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearBtn');
+  const searchBtn = document.getElementById('searchBtn');
+  const caseToggle = document.getElementById('caseToggle');
+  const statusEl = document.getElementById('status');
+  const resultCard = document.getElementById('resultCard');
+  const historyList = document.getElementById('historyList');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('error', isError);
+  }
+
+  function copyText(text, label) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast(`Copied ${label}`);
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`Copied ${label}`);
+    });
+  }
+
+  function setMode(mode, animate = true) {
+    const oldIdx = MODES.indexOf(currentMode);
+    const newIdx = MODES.indexOf(mode);
+    if (newIdx === -1) return;
+    const dir = newIdx >= oldIdx ? 'right' : 'left';
+    currentMode = mode;
+    localStorage.setItem(THEME_KEY, mode);
+    document.documentElement.setAttribute('data-theme', mode);
+
+    modeSlider.style.transform = `translateX(${newIdx * 100}%)`;
+    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    caseToggle.classList.toggle('show', mode === 'cracked');
+
+    if (animate && oldIdx !== newIdx) {
+      panelWipe.classList.remove('run-right', 'run-left');
+      panelInner.classList.remove('slide-right', 'slide-left');
+      void panelWipe.offsetWidth;
+      panelWipe.classList.add(dir === 'right' ? 'run-right' : 'run-left');
+      panelInner.classList.add(dir === 'right' ? 'slide-right' : 'slide-left');
+    }
+  }
+
+  modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+  document.getElementById('prevModeBtn').addEventListener('click', () => {
+    const i = (MODES.indexOf(currentMode) - 1 + MODES.length) % MODES.length;
+    setMode(MODES[i]);
+  });
+  document.getElementById('nextModeBtn').addEventListener('click', () => {
+    const i = (MODES.indexOf(currentMode) + 1) % MODES.length;
+    setMode(MODES[i]);
+  });
+
+  // Keyboard arrows when not typing in input
+  document.addEventListener('keydown', e => {
+    if (document.activeElement === searchInput) return;
+    if (e.key === 'ArrowLeft') document.getElementById('prevModeBtn').click();
+    if (e.key === 'ArrowRight') document.getElementById('nextModeBtn').click();
+  });
+
+  // Touch swipe on mode bar
+  let touchStartX = 0;
+  modeTrack.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  modeTrack.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(dx) > 38) {
+      if (dx < 0) document.getElementById('nextModeBtn').click();
+      else document.getElementById('prevModeBtn').click();
+    }
+  }, { passive: true });
+
+  // Case toggle for Cracked mode
+  document.querySelectorAll('.case-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      caseMode = btn.dataset.case;
+      document.querySelectorAll('.case-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (currentPlayer && currentPlayer.edition === 'Cracked') {
+        const q = searchInput.value.trim() || currentPlayer.name;
+        runSearch(q);
+      }
+    });
+  });
+
+  searchInput.addEventListener('input', () => {
+    clearBtn.classList.toggle('show', searchInput.value.length > 0);
+  });
+  clearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    clearBtn.classList.remove('show');
+    searchInput.focus();
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') runSearch(searchInput.value.trim());
+  });
+  searchBtn.addEventListener('click', () => runSearch(searchInput.value.trim()));
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      searchInput.value = chip.dataset.name;
+      clearBtn.classList.add('show');
+      runSearch(chip.dataset.name);
+    });
+  });
+
+  // History / Favorites
+  function getList(key) {
+    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
+  }
+  function saveRecent(name, mode) {
+    let list = getList(RECENT_KEY).filter(x => x.name.toLowerCase() !== name.toLowerCase());
+    list.unshift({ name, mode });
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12)));
+    renderHistory();
+  }
+  function isFav(name) {
+    return getList(FAV_KEY).some(x => x.name.toLowerCase() === name.toLowerCase());
+  }
+  function toggleFav(name, mode) {
+    let list = getList(FAV_KEY);
+    if (isFav(name)) list = list.filter(x => x.name.toLowerCase() !== name.toLowerCase());
+    else list.unshift({ name, mode });
+    localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 20)));
+    renderHistory();
+  }
+  function renderHistory() {
+    const list = getList(currentTab === 'recent' ? RECENT_KEY : FAV_KEY);
+    if (!list.length) {
+      historyList.innerHTML = `<span class="empty">No ${currentTab} players yet.</span>`;
+      return;
+    }
+    historyList.innerHTML = '';
+    list.forEach(item => {
+      const b = document.createElement('button');
+      b.className = 'hitem';
+      b.textContent = item.name;
+      b.addEventListener('click', () => {
+        searchInput.value = item.name;
+        clearBtn.classList.add('show');
+        runSearch(item.name);
+      });
+      historyList.appendChild(b);
+    });
+  }
+  document.querySelectorAll('.htab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      currentTab = tab.dataset.htab;
+      document.querySelectorAll('.htab').forEach(t => t.classList.toggle('active', t === tab));
+      renderHistory();
+    });
+  });
+
+  // Fetch helper with timeout
+  async function fetchJson(url, ms = 5000) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+
+  function dashedUuid(raw) {
+    const s = raw.replace(/-/g, '').toLowerCase();
+    if (s.length !== 32) return raw;
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20)}`;
+  }
+
+  // Pure JS MD5 for Java OfflinePlayer:<name> UUID v3
+  function md5(str) {
+    const bytes = new TextEncoder().encode(str);
+    const words = [];
+    for (let i = 0; i < bytes.length; i++) words[i >> 2] |= bytes[i] << ((i % 4) * 8);
+    words[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8);
+    words[(((bytes.length + 8) >> 6) << 4) + 14] = bytes.length * 8;
+    const rl = (x, c) => (x << c) | (x >>> (32 - c));
+    const add = (x, y) => (x + y) | 0;
+    const cmn = (q, a, b, x, s, t) => add(rl(add(add(a, q), add(x, t)), s), b);
+    const ff = (a,b,c,d,x,s,t) => cmn((b & c) | (~b & d), a, b, x, s, t);
+    const gg = (a,b,c,d,x,s,t) => cmn((b & d) | (c & ~d), a, b, x, s, t);
+    const hh = (a,b,c,d,x,s,t) => cmn(b ^ c ^ d, a, b, x, s, t);
+    const ii = (a,b,c,d,x,s,t) => cmn(c ^ (b | ~d), a, b, x, s, t);
+    let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+    for (let i = 0; i < words.length; i += 16) {
+      const oa = a, ob = b, oc = c, od = d;
+      const g = n => words[i + n] | 0;
+      a = ff(a,b,c,d,g(0),7,-680876936); d = ff(d,a,b,c,g(1),12,-389564586); c = ff(c,d,a,b,g(2),17,606105819); b = ff(b,c,d,a,g(3),22,-1044525330);
+      a = ff(a,b,c,d,g(4),7,-176418897); d = ff(d,a,b,c,g(5),12,1200080426); c = ff(c,d,a,b,g(6),17,-1473231341); b = ff(b,c,d,a,g(7),22,-45705983);
+      a = ff(a,b,c,d,g(8),7,1770035416); d = ff(d,a,b,c,g(9),12,-1958414417); c = ff(c,d,a,b,g(10),17,-42063); b = ff(b,c,d,a,g(11),22,-1990404162);
+      a = ff(a,b,c,d,g(12),7,1804603682); d = ff(d,a,b,c,g(13),12,-40341101); c = ff(c,d,a,b,g(14),17,-1502002290); b = ff(b,c,d,a,g(15),22,1236535329);
+      a = gg(a,b,c,d,g(1),5,-165796510); d = gg(d,a,b,c,g(6),9,-1069501632); c = gg(c,d,a,b,g(11),14,643717713); b = gg(b,c,d,a,g(0),20,-373897302);
+      a = gg(a,b,c,d,g(5),5,-701558691); d = gg(d,a,b,c,g(10),9,38016083); c = gg(c,d,a,b,g(15),14,-660478335); b = gg(b,c,d,a,g(4),20,-405537848);
+      a = gg(a,b,c,d,g(9),5,568446438); d = gg(d,a,b,c,g(14),9,-1019803690); c = gg(c,d,a,b,g(3),14,-187363961); b = gg(b,c,d,a,g(8),20,1163531501);
+      a = gg(a,b,c,d,g(13),5,-1444681467); d = gg(d,a,b,c,g(2),9,-51403784); c = gg(c,d,a,b,g(7),14,1735328473); b = gg(b,c,d,a,g(12),20,-1926607734);
+      a = hh(a,b,c,d,g(5),4,-378558); d = hh(d,a,b,c,g(8),11,-2022574463); c = hh(c,d,a,b,g(11),16,1839030562); b = hh(b,c,d,a,g(14),23,-35309556);
+      a = hh(a,b,c,d,g(1),4,-1530992060); d = hh(d,a,b,c,g(4),11,1272893353); c = hh(c,d,a,b,g(7),16,-155497632); b = hh(b,c,d,a,g(10),23,-1094730640);
+      a = hh(a,b,c,d,g(13),4,681279174); d = hh(d,a,b,c,g(0),11,-358537222); c = hh(c,d,a,b,g(3),16,-722521979); b = hh(b,c,d,a,g(6),23,76029189);
+      a = hh(a,b,c,d,g(9),4,-640364487); d = hh(d,a,b,c,g(12),11,-421815835); c = hh(c,d,a,b,g(15),16,530742520); b = hh(b,c,d,a,g(2),23,-995338651);
+      a = ii(a,b,c,d,g(0),6,-198630844); d = ii(d,a,b,c,g(7),10,1126891415); c = ii(c,d,a,b,g(14),15,-1416354905); b = ii(b,c,d,a,g(5),21,-57434055);
+      a = ii(a,b,c,d,g(12),6,1700485571); d = ii(d,a,b,c,g(3),10,-1894986606); c = ii(c,d,a,b,g(10),15,-1051523); b = ii(b,c,d,a,g(1),21,-2054922799);
+      a = ii(a,b,c,d,g(8),6,1873313359); d = ii(d,a,b,c,g(15),10,-30611744); c = ii(c,d,a,b,g(6),15,-1560198380); b = ii(b,c,d,a,g(13),21,1309151649);
+      a = ii(a,b,c,d,g(4),6,-145523070); d = ii(d,a,b,c,g(11),10,-1120210379); c = ii(c,d,a,b,g(2),15,718787259); b = ii(b,c,d,a,g(9),21,-343485551);
+      a = add(a,oa); b = add(b,ob); c = add(c,oc); d = add(d,od);
+    }
+    const out = new Uint8Array(16);
+    [a,b,c,d].forEach((v, i) => {
+      out[i*4] = v & 0xff; out[i*4+1] = (v >>> 8) & 0xff;
+      out[i*4+2] = (v >>> 16) & 0xff; out[i*4+3] = (v >>> 24) & 0xff;
+    });
+    return out;
+  }
+
+  function offlineUuidV3(username) {
+    const h = md5(`OfflinePlayer:${username}`);
+    h[6] = (h[6] & 0x0f) | 0x30;
+    h[8] = (h[8] & 0x3f) | 0x80;
+    const raw = [...h].map(b => b.toString(16).padStart(2, '0')).join('');
+    return { raw, dashed: dashedUuid(raw) };
+  }
+
+  function floodgateUuid(xuidDec) {
+    const hex = BigInt(xuidDec).toString(16).padStart(16, '0');
+    return dashedUuid('0000000000000000' + hex);
+  }
+
+  async function lookupJava(q) {
+    const enc = encodeURIComponent(q);
+    // 1. PlayerDB
+    try {
+      setStatus('Checking PlayerDB (Java)...');
+      const d = await fetchJson(`https://playerdb.co/api/player/minecraft/${enc}`);
+      if (d?.success && d?.data?.player) {
+        const p = d.data.player;
+        return { edition: 'Java', source: 'PlayerDB', name: p.username, uuid: dashedUuid(p.id), rawUuid: p.raw_id || p.id.replace(/-/g,''), avatar: p.avatar };
+      }
+    } catch {}
+    // 2. Ashcon
+    try {
+      setStatus('Checking Ashcon API...');
+      const d = await fetchJson(`https://api.ashcon.app/mojang/v2/user/${enc}`);
+      if (d?.uuid) {
+        return { edition: 'Java', source: 'Ashcon', name: d.username, uuid: dashedUuid(d.uuid), rawUuid: d.uuid.replace(/-/g,'') };
+      }
+    } catch {}
+    // 3. Minetools
+    try {
+      setStatus('Checking Minetools...');
+      const d = await fetchJson(`https://api.minetools.eu/uuid/${enc}`);
+      if (d?.id) {
+        return { edition: 'Java', source: 'Minetools', name: d.name, uuid: dashedUuid(d.id), rawUuid: d.id.replace(/-/g,'') };
+      }
+    } catch {}
+    // 4. Mojang via CORS proxy
+    try {
+      setStatus('Checking Mojang (CORS proxy)...');
+      const d = await fetchJson(`https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.mojang.com/users/profiles/minecraft/${enc}`)}`);
+      if (d?.id) {
+        return { edition: 'Java', source: 'Mojang Proxy', name: d.name, uuid: dashedUuid(d.id), rawUuid: d.id.replace(/-/g,'') };
+      }
+    } catch {}
+    return null;
+  }
+
+  async function lookupBedrockXbox(q, label) {
+    const enc = encodeURIComponent(q);
+    try {
+      setStatus(`Checking PlayerDB (${label})...`);
+      const d = await fetchJson(`https://playerdb.co/api/player/xbox/${enc}`);
+      if (d?.success && d?.data?.player) {
+        const p = d.data.player;
+        const xuid = String(p.id);
+        return {
+          edition: label,
+          source: 'PlayerDB Xbox',
+          name: p.username,
+          xuid,
+          floodgate: /^\d+$/.test(xuid) ? floodgateUuid(xuid) : null,
+          avatar: p.avatar || ''
+        };
+      }
+    } catch {}
+    try {
+      setStatus('Checking GeyserMC...');
+      const d = await fetchJson(`https://api.geysermc.org/v2/xbox/xuid/${enc}`);
+      if (d?.xuid) {
+        const xuid = String(d.xuid);
+        return {
+          edition: label,
+          source: 'GeyserMC',
+          name: q,
+          xuid,
+          floodgate: floodgateUuid(xuid),
+          avatar: ''
+        };
+      }
+    } catch {}
+    return null;
+  }
+
+  async function lookupCracked(q) {
+    const name = caseMode === 'lower' ? q.toLowerCase() : q;
+    const u = offlineUuidV3(name);
+    let skinNote = 'Default Steve/Alex';
+    let skinId = name;
+    try {
+      setStatus('Checking Ely.by / Java match...');
+      const j = await lookupJava(name);
+      if (j) { skinNote = 'Matching Java Skin'; skinId = j.rawUuid; }
+    } catch {}
+    return {
+      edition: 'Cracked',
+      source: `Offline UUID v3 (${caseMode})`,
+      name,
+      uuid: u.dashed,
+      rawUuid: u.raw,
+      skinNote,
+      skinId
+    };
+  }
+
+  async function runSearch(raw) {
+    const q = raw.trim();
+    if (!q) return setStatus('Enter a username, gamertag, or UUID first.', true);
+    searchBtn.disabled = true;
+    resultCard.classList.remove('show');
+    try {
+      let player = null;
+      if (currentMode === 'java') player = await lookupJava(q);
+      else if (currentMode === 'bedrock') player = await lookupBedrockXbox(q, 'Bedrock');
+      else if (currentMode === 'xbox') player = await lookupBedrockXbox(q, 'Xbox');
+      else if (currentMode === 'cracked') player = await lookupCracked(q);
+      else {
+        player = await lookupJava(q);
+        if (!player) player = await lookupBedrockXbox(q, 'Bedrock');
+        if (!player) player = await lookupCracked(q);
+      }
+
+      if (!player) {
+        setStatus(`No player found for "${q}" in ${currentMode.toUpperCase()} mode.`, true);
+        return;
+      }
+      currentPlayer = player;
+      currentRender = 'body';
+      saveRecent(player.name, currentMode);
+      renderCard(player);
+      setStatus(`Found via ${player.source}.`);
+    } finally {
+      searchBtn.disabled = false;
+    }
+  }
+
+  function renderUrl(p, tab) {
+    if (p.edition === 'Bedrock' || p.edition === 'Xbox') {
+      return p.avatar || `https://mc-heads.net/avatar/MHF_Steve/120`;
+    }
+    const id = encodeURIComponent(p.rawUuid || p.skinId || p.name);
+    if (tab === 'body') return `https://mc-heads.net/body/${id}/120`;
+    if (tab === 'bust') return `https://mc-heads.net/bust/${id}/120`;
+    if (tab === 'avatar') return `https://mc-heads.net/avatar/${id}/120`;
+    return `https://mc-heads.net/skin/${id}`;
+  }
+
+  function renderCard(p) {
+    const fav = isFav(p.name);
+    const isBedrock = p.edition === 'Bedrock' || p.edition === 'Xbox';
+    const isCracked = p.edition === 'Cracked';
+    const kvRows = [];
+    if (p.uuid) kvRows.push({ label: 'Dashed UUID', val: p.uuid });
+    if (p.rawUuid) kvRows.push({ label: 'Raw UUID', val: p.rawUuid });
+    if (p.xuid) kvRows.push({ label: 'XUID', val: p.xuid });
+    if (p.floodgate) kvRows.push({ label: 'Floodgate UUID', val: p.floodgate });
+    if (isCracked) {
+      kvRows.push({ label: 'Whitelist Command', val: `/whitelist add ${p.name}` });
+      kvRows.push({ label: 'Whitelist JSON', val: JSON.stringify({ uuid: p.uuid, name: p.name }) });
+    }
+
+    resultCard.innerHTML = `
+      <div class="card-top">
+        <div class="render-col">
+          <div class="skin-box">
+            <img id="skinImg" src="${renderUrl(p, currentRender)}" alt="${p.name}" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/120'" />
+          </div>
+          ${!isBedrock ? `
+            <div class="render-tabs">
+              <button class="rtab ${currentRender==='body'?'active':''}" data-r="body">Body</button>
+              <button class="rtab ${currentRender==='bust'?'active':''}" data-r="bust">Bust</button>
+              <button class="rtab ${currentRender==='avatar'?'active':''}" data-r="avatar">Head</button>
+              <button class="rtab ${currentRender==='skin'?'active':''}" data-r="skin">Skin</button>
+            </div>
+          ` : ''}
+        </div>
+        <div class="info-col">
+          <div class="name-row">
+            <div>
+              <div class="player-name">${p.name}</div>
+              <span class="badge">${p.edition} • ${p.source}</span>
+            </div>
+            <button class="fav-btn ${fav?'active':''}" id="favToggle">${fav?'★ Saved':'☆ Favorite'}</button>
+          </div>
+          <div class="kv-list">
+            <div class="kv">
+              <div><div class="kv-label">Username</div><div class="kv-val">${p.name}</div></div>
+              <button class="copy-btn" data-copy="${p.name}" data-label="Username">Copy</button>
+            </div>
+            ${kvRows.map(r => `
+              <div class="kv">
+                <div><div class="kv-label">${r.label}</div><div class="kv-val">${r.val}</div></div>
+                <button class="copy-btn" data-copy='${r.val.replace(/'/g, "&apos;")}' data-label="${r.label}">Copy</button>
+              </div>
+            `).join('')}
+          </div>
+          ${p.edition === 'Java' ? `
+            <div class="links-row">
+              <a class="link-btn" href="https://namemc.com/profile/${encodeURIComponent(p.uuid)}" target="_blank" rel="noopener">View on NameMC</a>
+              <a class="link-btn" href="https://mc-heads.net/download/${encodeURIComponent(p.rawUuid)}" target="_blank" rel="noopener">Download Skin</a>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    resultCard.classList.add('show');
+    resultCard.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => copyText(btn.dataset.copy, btn.dataset.label));
+    });
+    resultCard.querySelectorAll('.rtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentRender = btn.dataset.r;
+        document.getElementById('skinImg').src = renderUrl(p, currentRender);
+        resultCard.querySelectorAll('.rtab').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+    document.getElementById('favToggle').addEventListener('click', () => {
+      toggleFav(p.name, currentMode);
+      renderCard(p);
+    });
+  }
+
+  // Init
+  setMode(currentMode, false);
+  renderHistory();
+})();
+</script>
+</body>
+</html>
